@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Diamond Carat Tools</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #182335;
+      --muted: #667085;
+      --brand: #7957d5;
+      --line: #dde3ed;
+      --bg: #f4f7fb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--bg);
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    header {
+      padding: 28px 20px 18px;
+      text-align: center;
+      background: white;
+      border-bottom: 1px solid var(--line);
+    }
+    h1 { margin: 0 0 6px; font-size: clamp(1.5rem, 4vw, 2.25rem); }
+    header p { margin: 0; color: var(--muted); }
+    main { width: min(1100px, calc(100% - 32px)); margin: 24px auto 48px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 4px 16px rgba(24, 35, 53, 0.05);
+    }
+    .card h2 { margin: 0 0 14px; font-size: 1.05rem; }
+    label { display: block; margin: 10px 0 5px; font-weight: 650; font-size: 0.9rem; }
+    input {
+      width: 100%;
+      min-height: 42px;
+      border: 1px solid #cfd7e5;
+      border-radius: 8px;
+      padding: 9px 10px;
+      font: inherit;
+    }
+    input:focus { outline: 3px solid rgba(121, 87, 213, 0.18); border-color: var(--brand); }
+    button {
+      margin-top: 14px;
+      min-height: 42px;
+      border: 0;
+      border-radius: 8px;
+      padding: 9px 14px;
+      background: var(--brand);
+      color: white;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:hover { background: #6745c2; }
+    output {
+      display: block;
+      min-height: 24px;
+      margin-top: 12px;
+      padding: 10px;
+      border-radius: 8px;
+      background: #f7f4ff;
+      font-weight: 750;
+      overflow-wrap: anywhere;
+    }
+    output.error { background: #fff0f0; color: #a01e1e; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Diamond Carat Tools</h1>
+    <p>Weight conversion, measurements, valuation, and inventory calculations</p>
+  </header>
+  <main>
+    <div class="grid" id="tools"></div>
+  </main>
+
+  <script>
+    const tools = [
+      { title: "Convert carats", operation: "carats", fields: [["carats", "Carats", "1"]] },
+      { title: "Convert from milligrams", operation: "milligrams", fields: [["milligrams", "Milligrams", "200"]] },
+      { title: "Convert from grams", operation: "grams", fields: [["grams", "Grams", "0.2"]] },
+      { title: "Convert from diamond points", operation: "points", fields: [["points", "Points", "100"]] },
+      { title: "Stone total weight", operation: "total-weight", fields: [["weights", "Weights (comma or space separated)", "1.25, 0.35"]] },
+      { title: "Average and weight range", operation: "summary", fields: [["weights", "Weights (comma or space separated)", "1.25, 0.75, 1.00"]] },
+      { title: "Price per carat", operation: "price-per-carat", fields: [["price", "Total price", "900"], ["carats", "Weight (ct)", "1.50"]] },
+      { title: "Estimated value", operation: "estimated-value", fields: [["weight", "Weight (ct)", "1.50"], ["price_per_carat", "Price per carat", "600"]] },
+      { title: "Length-to-width ratio", operation: "ratio", fields: [["length", "Length", "9"], ["width", "Width", "6"]] },
+      { title: "Depth percentage", operation: "depth-percent", fields: [["depth", "Depth", "4"], ["width", "Width", "6"]] },
+      { title: "Table percentage", operation: "table-percent", fields: [["table_width", "Table width", "3.6"], ["diameter", "Diameter", "6"]] },
+      { title: "Crown angle", operation: "crown-angle", fields: [["crown_height", "Crown height", "1"], ["half_diameter", "Half diameter", "1"]] },
+      { title: "Pavilion angle", operation: "pavilion-angle", fields: [["pavilion_depth", "Pavilion depth", "1"], ["half_diameter", "Half diameter", "1"]] },
+      { title: "Pieces for total weight", operation: "pieces-for-weight", fields: [["total_weight", "Total weight (ct)", "5"], ["target_weight", "Target weight (ct)", "0.25"]] }
+    ];
+
+    document.getElementById("tools").innerHTML = tools.map((tool) => `
+      <section class="card">
+        <h2>${tool.title}</h2>
+        <form data-operation="${tool.operation}">
+          ${tool.fields.map(([name, label, value]) => `
+            <label>${label}
+              <input name="${name}" value="${value}" type="text" inputmode="decimal" required>
+            </label>
+          `).join("")}
+          <button type="submit">Calculate</button>
+          <output role="status" aria-live="polite"></output>
+        </form>
+      </section>
+    `).join("");
+
+    document.querySelectorAll(".card form").forEach((form) => {
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const body = new FormData(form);
+        body.set("operation", form.dataset.operation);
+        const output = form.querySelector("output");
+        try {
+          const response = await fetch("/api/calculate", { method: "POST", body });
+          const result = await response.json();
+          output.classList.toggle("error", !response.ok);
+          output.textContent = response.ok ? result.result : result.error;
+        } catch (error) {
+          output.classList.add("error");
+          output.textContent = "Cannot reach the calculation server.";
+        }
+      });
+    });
+  </script>
+</body>
+</html>
